@@ -3927,58 +3927,57 @@ func handleStats(w http.ResponseWriter, r *http.Request) {
         })
 }
 
+
 func main() {
-    // Your existing main function
-    // Keep everything unchanged.
+    // Raise file descriptor limit
+    raiseNofileLimit()
+
+    // Use all CPU cores
+    runtime.GOMAXPROCS(runtime.NumCPU())
+
+    rand.Seed(time.Now().UnixNano())
+
+    // Load sites
+    loaded := loadSites()
+
+    sitesMu.Lock()
+    sites = loaded
+    sitesMu.Unlock()
+
+    sitesAtom.Store(loaded)
+
+    log.Printf("[api] loaded %d sites into memory cache", len(loaded))
+
+    port := os.Getenv("PORT")
+    if port == "" {
+        port = "8081"
+    }
+
+    mux := http.NewServeMux()
+    mux.HandleFunc("/", handleCheck)
+    mux.HandleFunc("/batch", handleBatch)
+    mux.HandleFunc("/health", handleHealth)
+    mux.HandleFunc("/stats", handleStats)
+
+    srv := &http.Server{
+        Addr:              "0.0.0.0:" + port,
+        Handler:           mux,
+        ReadHeaderTimeout: 10 * time.Second,
+        ReadTimeout:       60 * time.Second,
+        WriteTimeout:      0,
+        IdleTimeout:       120 * time.Second,
+        MaxHeaderBytes:    1 << 20,
+    }
+
+    log.Printf("[api] listening on :%s | workers=%d batch_concurrency=%d pci_sem=%d cpus=%d",
+        port, maxWorkers, batchWorkers, cap(pciSemaphore), runtime.NumCPU())
+
+    if err := srv.ListenAndServe(); err != nil {
+        log.Fatal(err)
+    }
 }
 
-// Add this below main()
+// Keep this outside main()
 func raiseNofileLimit() {
     log.Println("[api] using host-managed file descriptor limits")
-}
-
-        // ── Use all CPU cores ───────────────────────────────────────────────────
-        runtime.GOMAXPROCS(runtime.NumCPU())
-
-        rand.Seed(time.Now().UnixNano())
-
-        // Load sites once into both the legacy slice and the atomic value.
-        loaded := loadSites()
-        sitesMu.Lock()
-        sites = loaded
-        sitesMu.Unlock()
-        sitesAtom.Store(loaded)
-        log.Printf("[api] loaded %d sites into memory cache", len(loaded))
-
-        port := os.Getenv("PORT")
-        if port == "" {
-                port = "8081"
-        }
-
-        mux := http.NewServeMux()
-        mux.HandleFunc("/", handleCheck)
-        mux.HandleFunc("/batch", handleBatch)
-        mux.HandleFunc("/health", handleHealth)
-        mux.HandleFunc("/stats", handleStats)
-
-        srv := &http.Server{
-                Addr:    "0.0.0.0:" + port,
-                Handler: mux,
-                // ReadHeaderTimeout: short — headers should arrive fast.
-                ReadHeaderTimeout: 10 * time.Second,
-                // ReadTimeout: body read for batch POST (up to 64 MB); must be generous.
-                ReadTimeout: 60 * time.Second,
-                // WriteTimeout: a 50-card batch × 30s/card = 1500s worst case.
-                // Set 0 (unlimited) — the batch handler manages its own timeouts internally.
-                WriteTimeout: 0,
-                // IdleTimeout: keep connections alive for bot reuse.
-                IdleTimeout:    120 * time.Second,
-                MaxHeaderBytes: 1 << 20,
-        }
-
-        log.Printf("[api] listening on :%s | workers=%d batch_concurrency=%d pci_sem=%d cpus=%d",
-                port, maxWorkers, batchWorkers, cap(pciSemaphore), runtime.NumCPU())
-        if err := srv.ListenAndServe(); err != nil {
-                log.Fatal(err)
-        }
 }
