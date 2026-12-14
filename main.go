@@ -3928,7 +3928,6 @@ func handleStats(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-        func main() {
     // Your existing main function
     // Keep everything unchanged.
 }
