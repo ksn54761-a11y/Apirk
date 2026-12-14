@@ -3928,8 +3928,15 @@ func handleStats(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-        // ── Raise file descriptor limit (Linux only, no-op on other OS) ─────────
-        raiseNofileLimit()
+        func main() {
+    // Your existing main function
+    // Keep everything unchanged.
+}
+
+// Add this below main()
+func raiseNofileLimit() {
+    log.Println("[api] using host-managed file descriptor limits")
+}
 
         // ── Use all CPU cores ───────────────────────────────────────────────────
         runtime.GOMAXPROCS(runtime.NumCPU())
