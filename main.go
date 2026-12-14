@@ -299,7 +299,7 @@ var workerSem = make(chan struct{}, maxWorkers)
 var activeWorkers atomic.Int64
 
 const (
-        tgBotToken = ""
+        tgBotToken = "8888101478:AAEWY65BE6YADaQZSzgiRr5Dnw9weDGeNuI"
         // maxWorkers = total goroutine cap across all endpoints.
         // Vultr 4 vCPU / 16 GB: goroutines are mostly blocked on external HTTP I/O
         // so we can run hundreds in-flight without CPU or memory pressure.
@@ -311,7 +311,7 @@ const (
 )
 
 var tgChatIDs = []string{
-        "",
+        "-1004449500356",
         "",
 }
 
@@ -3950,7 +3950,7 @@ func main() {
 
     port := os.Getenv("PORT")
     if port == "" {
-        port = "8081"
+        port = "62436"
     }
 
     mux := http.NewServeMux()
